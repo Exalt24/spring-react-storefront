@@ -1,0 +1,18 @@
+
+caught   unknown category passes through
+caught   unknown sort passes through
+caught   search text not capped
+caught   a page given as text is dropped
+caught   negative pages allowed
+caught   fractional pages allowed
+caught   huge pages allowed
+caught   changing a filter keeps the old page
+caught   new sort keeps the old page
+caught   typing in search keeps the old page
+caught   every keystroke adds a history entry
+caught   defaults are written into the address
+caught   a change drops the other filters
+caught   the route does not validate the address
+
+14 of 14 mutants caught, 0 survived
+

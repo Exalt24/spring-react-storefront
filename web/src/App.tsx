@@ -1,24 +1,14 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
 
 import { browseProducts, StorefrontError } from './lib/api'
+import { CATEGORIES, SORTS } from './lib/catalogue'
 import { useCart, useCartToken } from './hooks/useCart'
 import { CartPanel } from './components/CartPanel'
 import { ProductCard } from './components/ProductCard'
 
-const CATEGORIES = [
-  { slug: '', label: 'All' },
-  { slug: 'audio', label: 'Audio' },
-  { slug: 'desk', label: 'Desk' },
-  { slug: 'keyboards', label: 'Keyboards' },
-]
-
-const SORTS = [
-  { value: 'newest', label: 'Newest' },
-  { value: 'price_asc', label: 'Price, low to high' },
-  { value: 'price_desc', label: 'Price, high to low' },
-  { value: 'name', label: 'Name' },
-]
+const catalogueRoute = getRouteApi('/')
 
 function SkeletonCard() {
   return (
@@ -34,10 +24,13 @@ function SkeletonCard() {
 }
 
 export default function App() {
-  const [category, setCategory] = useState('')
-  const [sort, setSort] = useState('newest')
-  const [query, setQuery] = useState('')
-  const [page, setPage] = useState(0)
+  // Category, sort, search text and page come from the address, so a filtered view can be linked and survives a refresh.
+  const search = catalogueRoute.useSearch()
+  const navigate = catalogueRoute.useNavigate()
+  const { category, sort, q: query, page } = search
+  // One navigation per user action: two in a row would each start from the same old address.
+  const go = (change: Partial<typeof search>) =>
+    navigate({ search: { ...search, ...change }, replace: true })
   const [cartError, setCartError] = useState<string | null>(null)
   const [busySku, setBusySku] = useState<string | null>(null)
 
@@ -129,10 +122,7 @@ export default function App() {
                   key={c.slug || 'all'}
                   type="button"
                   aria-pressed={category === c.slug}
-                  onClick={() => {
-                    setCategory(c.slug)
-                    setPage(0)
-                  }}
+                  onClick={() => go({ category: c.slug, page: 0 })}
                   /* min-h-11 is 44px, the WCAG 2.5.5 target size. These were
                      px-3 py-1.5 text-xs, which measured about 30px tall in the
                      390px screenshot and is a miss on a phone. Height comes from
@@ -156,10 +146,7 @@ export default function App() {
               <input
                 id="search"
                 value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value)
-                  setPage(0)
-                }}
+                onChange={(e) => go({ q: e.target.value, page: 0 })}
                 placeholder="Search"
                 className="w-32 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none sm:w-40"
               />
@@ -170,10 +157,7 @@ export default function App() {
               <select
                 id="sort"
                 value={sort}
-                onChange={(e) => {
-                  setSort(e.target.value)
-                  setPage(0)
-                }}
+                onChange={(e) => go({ sort: e.target.value, page: 0 })}
                 className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-slate-100 focus:border-sky-500 focus:outline-none"
               >
                 {SORTS.map((s) => (
@@ -223,7 +207,7 @@ export default function App() {
             <nav aria-label="Pagination" className="mt-6 flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => setPage((p) => Math.max(p - 1, 0))}
+                onClick={() => go({ page: Math.max(page - 1, 0) })}
                 disabled={pageData.page === 0}
                 className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 disabled:opacity-40"
               >
@@ -234,7 +218,7 @@ export default function App() {
               </span>
               <button
                 type="button"
-                onClick={() => setPage((p) => p + 1)}
+                onClick={() => go({ page: page + 1 })}
                 disabled={!pageData.hasNext}
                 className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 disabled:opacity-40"
               >

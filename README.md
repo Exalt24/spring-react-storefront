@@ -20,7 +20,7 @@ You browse a catalogue with category filters, name search, whitelisted sorting a
 
 | Layer | Choice |
 |---|---|
-| Front end | React 19, TypeScript, Tailwind CSS 4, TanStack Query |
+| Front end | React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Router and Query |
 | API | Java 21, Spring Boot 4.1, Spring MVC, Spring Data JPA, Bean Validation |
 | Database | PostgreSQL 17, schema owned by Flyway |
 | Tests | JUnit 5 with Testcontainers, MockMvc, Vitest with React Testing Library, Playwright |
@@ -45,9 +45,12 @@ Everything below was run, not asserted.
 
 ```bash
 cd api && ./mvnw test     # 37 passed, against a real Postgres container
-cd web && npm test        # 25 passed
+cd web && npm test        # 38 passed
 cd web && npm run build   # typecheck plus production build
+cd web && node scripts/mutate-router.mjs   # 14 of 14 deliberate breaks of the address rules turn a test red
 ```
+
+The catalogue's category, sort, search text and page live in the address through a TanStack Router route (`web/src/router.tsx`). One validator (`web/src/lib/catalogue.ts`) reads the address, so an unknown category or sort, a negative or fractional page and a 200 character search all fall back to the defaults before they reach the API; default values are left out of the URL, a change to a filter returns to the first page in the same navigation, and typing replaces the history entry instead of adding one. These 13 tests run in jsdom with a memory history and a mocked API module. The Playwright pass below was run before this change and has not been repeated since. [Output of the breaks](docs/mutation-router.txt).
 
 A Playwright pass drives the real UI against the real API and checks 14 things.
 It checks that no control escapes a 390px viewport. It also checks that the page never
