@@ -59,6 +59,8 @@ Segment length was the thing that moved start-up. In Edge, throttled to 2 Mbit/s
 
 Start-up is timed from opening the player to the first playing frame. Repeat it with `node scripts/measure-playback.mjs --kbps 2000 --latency 100 --runs 5` from `web/`, regenerating the video with `--segment 6` in between.
 
+The open stream is also published on Cloudflare's CDN, at `https://storefront-hls-demo.pages.dev/master.m3u8`, with cross-origin access and a one hour cache header on the segments, and hls.js plays it from there. The generator writes those headers, and `npx wrangler pages deploy media/aud-1001 --project-name=<name>` from `api/` publishes it. Restricted video stays behind the API, since a public CDN address would skip the age check.
+
 ## Age check
 
 <img src="docs/age-gate.png" alt="An 18+ product asking for the age check on a phone" width="300">

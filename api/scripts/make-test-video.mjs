@@ -3,7 +3,7 @@
 //
 //   node scripts/make-test-video.mjs [--segment 2] [--seconds 40] [--out media]
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, rmSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -18,13 +18,17 @@ const segment = Number(option('--segment', '2'))
 const seconds = Number(option('--seconds', '40'))
 const fps = 30
 
-// One folder per video key in the database, told apart by hue.
+// One folder per video key in the database, told apart by hue. Only an open video may
+// sit on a public CDN: a CDN address would skip the age check.
 const videos = [
-  { key: 'aud-1001', hue: 0 },
-  { key: 'cel-4001', hue: 120 },
+  { key: 'aud-1001', hue: 0, open: true },
+  { key: 'cel-4001', hue: 120, open: false },
 ]
 
-for (const { key, hue } of videos) {
+// Read by Cloudflare Pages when the folder is published; the API ignores it.
+const cdnHeaders = '/*\n  Access-Control-Allow-Origin: *\n/*.ts\n  Cache-Control: public, max-age=3600\n'
+
+for (const { key, hue, open } of videos) {
   const folder = join(out, key)
   rmSync(folder, { recursive: true, force: true })
   for (const rendition of ['360p', '720p']) mkdirSync(join(folder, rendition), { recursive: true })
@@ -53,5 +57,6 @@ for (const { key, hue } of videos) {
     ],
     { cwd: folder, stdio: 'inherit' },
   )
+  if (open) writeFileSync(join(folder, '_headers'), cdnHeaders)
   console.log(`${key}: ${seconds}s in ${segment}s segments -> ${folder}`)
 }
