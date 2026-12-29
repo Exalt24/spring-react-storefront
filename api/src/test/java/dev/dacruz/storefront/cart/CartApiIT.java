@@ -40,7 +40,7 @@ class CartApiIT extends PostgresIntegrationTest {
         mvc.perform(get("/api/catalog/products").param("size", "3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(3))
-                .andExpect(jsonPath("$.totalItems").value(6))
+                .andExpect(jsonPath("$.totalItems").value(7))
                 .andExpect(jsonPath("$.hasNext").value(true));
     }
 
@@ -146,6 +146,16 @@ class CartApiIT extends PostgresIntegrationTest {
         mvc.perform(get("/api/cart/{t}", "no-such-cart"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    /** No AgeVerif credentials here, so the check is unavailable and nothing restricted opens. */
+    @Test
+    void withoutCredentialsRestrictedVideoStaysLocked() throws Exception {
+        mvc.perform(get("/api/age/start"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("AGE_VERIFICATION_UNAVAILABLE"));
+        mvc.perform(get("/api/media/CEL-4001/master.m3u8"))
+                .andExpect(status().isForbidden());
     }
 
     @Test

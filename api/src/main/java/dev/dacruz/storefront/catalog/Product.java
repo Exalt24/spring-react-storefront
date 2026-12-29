@@ -47,6 +47,14 @@ public class Product {
     @Column(nullable = false)
     private boolean active = true;
 
+    /** Null when anyone may buy it and watch its video. */
+    @Column(name = "min_age")
+    private Integer minAge;
+
+    /** Folder of this product's HLS video under the media root, null when it has none. */
+    @Column(name = "video_key", length = 80)
+    private String videoKey;
+
     /**
      * LAZY on purpose. The list endpoint would otherwise fire one category query
      * per row; the fix is an entity graph on the query, not eager fetching here.
@@ -135,6 +143,14 @@ public class Product {
 
     public boolean isActive() {
         return active;
+    }
+
+    public Integer getMinAge() {
+        return minAge;
+    }
+
+    public String getVideoKey() {
+        return videoKey;
     }
 
     public Category getCategory() {

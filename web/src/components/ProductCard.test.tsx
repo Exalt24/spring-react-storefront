@@ -13,16 +13,19 @@ const product: ProductSummary = {
   imageUrl: '/img/key-3001.jpg',
   inStock: true,
   categorySlug: 'keyboards',
+  minAge: null,
+  hasVideo: false,
 }
 
 function renderCard(overrides: Partial<ProductSummary> = {}, pending = false) {
   const onAdd = vi.fn()
+  const onWatch = vi.fn()
   render(
     <ul>
-      <ProductCard product={{ ...product, ...overrides }} onAdd={onAdd} pending={pending} />
+      <ProductCard product={{ ...product, ...overrides }} onAdd={onAdd} onWatch={onWatch} pending={pending} />
     </ul>,
   )
-  return { onAdd }
+  return { onAdd, onWatch }
 }
 
 describe('ProductCard', () => {
@@ -42,7 +45,7 @@ describe('ProductCard', () => {
   it('renders the same attribute labels whether in stock or not', () => {
     const { unmount } = render(
       <ul>
-        <ProductCard product={product} onAdd={() => {}} pending={false} />
+        <ProductCard product={product} onAdd={() => {}} onWatch={() => {}} pending={false} />
       </ul>,
     )
     expect(screen.getByText('Category')).toBeInTheDocument()
@@ -51,7 +54,7 @@ describe('ProductCard', () => {
 
     render(
       <ul>
-        <ProductCard product={{ ...product, inStock: false }} onAdd={() => {}} pending={false} />
+        <ProductCard product={{ ...product, inStock: false }} onAdd={() => {}} onWatch={() => {}} pending={false} />
       </ul>,
     )
     expect(screen.getByText('Category')).toBeInTheDocument()
@@ -95,5 +98,26 @@ describe('ProductCard', () => {
     renderCard()
 
     expect(screen.getByRole('listitem')).toBeInTheDocument()
+  })
+
+  it('offers the video only when there is one', async () => {
+    const { onWatch } = renderCard({ hasVideo: true })
+
+    await userEvent.click(screen.getByRole('button', { name: /watch video of 65 percent/i }))
+
+    expect(onWatch).toHaveBeenCalledWith(expect.objectContaining({ sku: 'KEY-3001' }))
+  })
+
+  it('has no video button and no age badge on an ordinary product', () => {
+    renderCard()
+
+    expect(screen.queryByRole('button', { name: /watch video/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/\d+\+/)).not.toBeInTheDocument()
+  })
+
+  it('labels an age restricted product', () => {
+    renderCard({ minAge: 18 })
+
+    expect(screen.getByText('18+')).toBeInTheDocument()
   })
 })

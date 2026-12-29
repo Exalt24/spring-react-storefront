@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { StorefrontError } from './lib/api'
 import { parseCatalogueSearch } from './lib/catalogue'
 import { makeRouter } from './router'
 
@@ -14,6 +15,7 @@ const api = vi.hoisted(() => ({
   addToCart: vi.fn(),
   setQuantity: vi.fn(),
   removeFromCart: vi.fn(),
+  getAgeStatus: vi.fn(),
 }))
 vi.mock('./lib/api', async (original) => ({ ...(await original<typeof import('./lib/api')>()), ...api }))
 
@@ -38,6 +40,22 @@ const mount = async (url: string) => {
   await screen.findByRole('heading', { name: 'Storefront' })
   return router
 }
+
+describe('an age restricted product', () => {
+  it('opens the age check when the server refuses the add to cart', async () => {
+    api.browseProducts.mockResolvedValue({
+      ...emptyPage,
+      items: [{ sku: 'CEL-4001', name: 'Tasting Set', priceCents: 5400, currency: 'USD', imageUrl: null, inStock: true, categorySlug: 'cellar', minAge: 18, hasVideo: true }],
+    })
+    api.addToCart.mockRejectedValue(new StorefrontError({ code: 'AGE_VERIFICATION_REQUIRED', message: 'Verify that you are 18 or over first.', fieldErrors: {}, timestamp: '' }))
+    api.getAgeStatus.mockResolvedValue({ available: true, ageThreshold: 0, expiresAt: null })
+    await mount('/')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Tasting Set to cart' }))
+
+    expect(await screen.findByRole('button', { name: 'Verify with AgeVerif' })).toBeInTheDocument()
+  })
+})
 
 describe('parseCatalogueSearch', () => {
   it('keeps valid values', () => {

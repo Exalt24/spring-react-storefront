@@ -22,7 +22,7 @@ class CatalogServiceIT extends PostgresIntegrationTest {
         PageResponse<ProductSummary> page = catalog.browse(null, null, 0, 4, "newest");
 
         assertThat(page.items()).hasSize(4);
-        assertThat(page.totalItems()).isEqualTo(6);
+        assertThat(page.totalItems()).isEqualTo(7);
         assertThat(page.totalPages()).isEqualTo(2);
         assertThat(page.hasNext()).isTrue();
         assertThat(page.page()).isZero();

@@ -12,5 +12,7 @@ public record ProductSummary(
         String currency,
         String imageUrl,
         boolean inStock,
-        String categorySlug) {
+        String categorySlug,
+        Integer minAge,
+        boolean hasVideo) {
 }

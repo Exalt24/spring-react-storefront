@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import dev.dacruz.storefront.age.AgeGate;
 import dev.dacruz.storefront.cart.dto.CartLine;
 import dev.dacruz.storefront.cart.dto.CartView;
 import dev.dacruz.storefront.catalog.Product;
@@ -22,10 +23,12 @@ public class CartService {
 
     private final CartRepository carts;
     private final ProductRepository products;
+    private final AgeGate ageGate;
 
-    public CartService(CartRepository carts, ProductRepository products) {
+    public CartService(CartRepository carts, ProductRepository products, AgeGate ageGate) {
         this.carts = carts;
         this.products = products;
+        this.ageGate = ageGate;
     }
 
     @Transactional
@@ -46,9 +49,16 @@ public class CartService {
      */
     @Transactional
     public CartView addItem(String cartToken, String sku, int quantity) {
+        return addItem(cartToken, sku, quantity, 0);
+    }
+
+    /** verifiedAge is 0 for a shopper who has not been verified. */
+    @Transactional
+    public CartView addItem(String cartToken, String sku, int quantity, int verifiedAge) {
         Cart cart = load(cartToken);
         Product product = products.findBySkuAndActiveTrue(sku)
                 .orElseThrow(() -> new NotFoundException("No active product with sku " + sku + "."));
+        ageGate.require(product.getMinAge(), verifiedAge);
         product.reserve(quantity);
         cart.addOrIncrement(product, quantity);
         return view(cart);
@@ -56,11 +66,18 @@ public class CartService {
 
     @Transactional
     public CartView updateQuantity(String cartToken, String sku, int newQuantity) {
+        return updateQuantity(cartToken, sku, newQuantity, 0);
+    }
+
+    /** Taking units out needs no check. Adding more of a restricted item does. */
+    @Transactional
+    public CartView updateQuantity(String cartToken, String sku, int newQuantity, int verifiedAge) {
         Cart cart = load(cartToken);
         CartItem line = cart.findBySku(sku)
                 .orElseThrow(() -> new NotFoundException("Cart has no line for sku " + sku + "."));
         int delta = newQuantity - line.getQuantity();
         if (delta > 0) {
+            ageGate.require(line.getProduct().getMinAge(), verifiedAge);
             line.getProduct().reserve(delta);
         } else if (delta < 0) {
             line.getProduct().release(-delta);

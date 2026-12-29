@@ -4,6 +4,7 @@ import type { ProductSummary } from '../lib/api'
 type Props = {
   product: ProductSummary
   onAdd: (sku: string) => void
+  onWatch: (product: ProductSummary) => void
   pending: boolean
 }
 
@@ -90,6 +91,15 @@ function CategoryGlyph({ slug }: { slug: string }) {
     )
   }
 
+  if (slug === 'cellar') {
+    // A bottle.
+    return (
+      <svg {...common}>
+        <path d="M10 3h4v5l2 3v9a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-9l2-3zM8 14h8" />
+      </svg>
+    )
+  }
+
   // Desk: a work surface on two legs.
   return (
     <svg {...common}>
@@ -98,7 +108,7 @@ function CategoryGlyph({ slug }: { slug: string }) {
   )
 }
 
-export function ProductCard({ product, onAdd, pending }: Props) {
+export function ProductCard({ product, onAdd, onWatch, pending }: Props) {
   const soldOut = !product.inStock
   const hue = hueFor(product.sku)
 
@@ -123,6 +133,11 @@ export function ProductCard({ product, onAdd, pending }: Props) {
         <span className="absolute bottom-1.5 left-0 right-0 text-center font-mono text-[10px] tracking-[0.18em] text-white/45">
           {product.sku}
         </span>
+        {product.minAge && (
+          <span className="absolute top-2 left-2 rounded-full bg-slate-950/90 px-2 py-1 text-[11px] font-medium text-slate-100">
+            {product.minAge}+
+          </span>
+        )}
         {soldOut && (
           <span className="absolute top-2 right-2 rounded-full bg-slate-950/90 px-2 py-1 text-[11px] font-medium text-amber-300">
             Sold out
@@ -152,6 +167,17 @@ export function ProductCard({ product, onAdd, pending }: Props) {
             </dd>
           </div>
         </dl>
+
+        {product.hasVideo && (
+          <button
+            type="button"
+            onClick={() => onWatch(product)}
+            aria-label={`Watch video of ${product.name}`}
+            className="min-h-11 rounded-lg border border-slate-700 px-3 text-sm text-slate-200 hover:border-slate-500"
+          >
+            Watch video
+          </button>
+        )}
 
         {/* Price then action. Side by side on one row is what the reference tiles
             do and it is kept from 400px up, but at two columns on a 390px phone

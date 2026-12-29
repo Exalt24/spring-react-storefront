@@ -4,10 +4,13 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import dev.dacruz.storefront.age.AgeVerificationRequiredException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -16,6 +19,13 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiError> onNotFound(NotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ApiError.of("NOT_FOUND", ex.getMessage()));
+    }
+
+    @ExceptionHandler(AgeVerificationRequiredException.class)
+    public ResponseEntity<ApiError> onAgeGate(AgeVerificationRequiredException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(ApiError.of("AGE_VERIFICATION_REQUIRED", ex.getMessage()));
     }
 
     @ExceptionHandler(IllegalStateException.class)

@@ -13,7 +13,9 @@ public record ProductDetail(
         String categorySlug,
         String categoryName,
         int availableQty,
-        boolean lowStock) {
+        boolean lowStock,
+        Integer minAge,
+        boolean hasVideo) {
 
     private static final int LOW_STOCK_THRESHOLD = 5;
 
@@ -28,6 +30,8 @@ public record ProductDetail(
                 product.getCategory().getSlug(),
                 product.getCategory().getName(),
                 product.getStockQty(),
-                product.getStockQty() > 0 && product.getStockQty() <= LOW_STOCK_THRESHOLD);
+                product.getStockQty() > 0 && product.getStockQty() <= LOW_STOCK_THRESHOLD,
+                product.getMinAge(),
+                product.getVideoKey() != null);
     }
 }

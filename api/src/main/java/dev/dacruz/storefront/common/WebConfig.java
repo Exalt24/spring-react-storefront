@@ -23,7 +23,9 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addMapping("/api/**")
                 .allowedOrigins(allowedOrigin)
                 .allowedMethods("GET", "POST", "PATCH", "DELETE")
-                .allowedHeaders("Content-Type")
+                .allowedHeaders("Content-Type", "Range")
+                // The age session is a cookie, so a front end on its own origin has to send it.
+                .allowCredentials(true)
                 .maxAge(3600);
     }
 }

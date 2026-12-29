@@ -11,9 +11,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import dev.dacruz.storefront.age.AgeGate;
 import dev.dacruz.storefront.cart.dto.AddItemRequest;
 import dev.dacruz.storefront.cart.dto.CartView;
 import dev.dacruz.storefront.cart.dto.UpdateItemRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 @RestController
@@ -21,9 +23,11 @@ import jakarta.validation.Valid;
 public class CartController {
 
     private final CartService cart;
+    private final AgeGate ageGate;
 
-    public CartController(CartService cart) {
+    public CartController(CartService cart, AgeGate ageGate) {
         this.cart = cart;
+        this.ageGate = ageGate;
     }
 
     @PostMapping
@@ -38,14 +42,15 @@ public class CartController {
     }
 
     @PostMapping("/{cartToken}/items")
-    public CartView addItem(@PathVariable String cartToken, @Valid @RequestBody AddItemRequest request) {
-        return cart.addItem(cartToken, request.sku(), request.quantity());
+    public CartView addItem(@PathVariable String cartToken, @Valid @RequestBody AddItemRequest request,
+            HttpServletRequest http) {
+        return cart.addItem(cartToken, request.sku(), request.quantity(), ageGate.verifiedAge(http));
     }
 
     @PatchMapping("/{cartToken}/items/{sku}")
     public CartView updateItem(@PathVariable String cartToken, @PathVariable String sku,
-            @Valid @RequestBody UpdateItemRequest request) {
-        return cart.updateQuantity(cartToken, sku, request.quantity());
+            @Valid @RequestBody UpdateItemRequest request, HttpServletRequest http) {
+        return cart.updateQuantity(cartToken, sku, request.quantity(), ageGate.verifiedAge(http));
     }
 
     @DeleteMapping("/{cartToken}/items/{sku}")

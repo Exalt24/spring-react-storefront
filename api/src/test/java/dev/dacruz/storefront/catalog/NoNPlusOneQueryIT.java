@@ -19,7 +19,7 @@ import jakarta.persistence.EntityManagerFactory;
  * repository query turns that into a single join. This test counts the actual
  * statements Hibernate issued, because the only way this defect gets caught is by
  * counting: the endpoint returns identical JSON either way, and it stays fast on
- * six seeded rows while getting slower forever in production.
+ * a handful of seeded rows while getting slower forever in production.
  */
 @TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class NoNPlusOneQueryIT extends PostgresIntegrationTest {
@@ -46,14 +46,14 @@ class NoNPlusOneQueryIT extends PostgresIntegrationTest {
 
         // One statement for the page, one for the count that paging needs.
         //
-        // Verified by mutation 2026-08-20: deleting the @EntityGraph from
-        // ProductRepository.search takes this to 5, because the six rows span
-        // three distinct categories and Hibernate loads each one once per
+        // Verified by mutation 2026-12-30: deleting the @EntityGraph from
+        // ProductRepository.search takes this to 6, because the six newest rows
+        // span four distinct categories and Hibernate loads each one once per
         // session. So the real-world blow-up scales with distinct categories,
         // not with row count, which is precisely why it stays invisible on a
         // six-row seed and hurts on a production catalogue.
         assertThat(queries)
-                .as("browse issued %d statements; dropping the entity graph makes it 5", queries)
+                .as("browse issued %d statements; dropping the entity graph makes it 6", queries)
                 .isLessThanOrEqualTo(2);
     }
 
@@ -66,7 +66,7 @@ class NoNPlusOneQueryIT extends PostgresIntegrationTest {
 
         // If the entity graph were dropped, each category would be fetched on
         // demand and show up as an entity load beyond the six products.
-        assertThat(statistics.getEntityLoadCount()).isLessThanOrEqualTo(9);
+        assertThat(statistics.getEntityLoadCount()).isLessThanOrEqualTo(10);
     }
 
     @Test

@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 
-import { browseProducts, StorefrontError } from './lib/api'
+import { browseProducts, StorefrontError, type ProductSummary } from './lib/api'
 import { CATEGORIES, SORTS } from './lib/catalogue'
 import { useCart, useCartToken } from './hooks/useCart'
 import { CartPanel } from './components/CartPanel'
 import { ProductCard } from './components/ProductCard'
+import { VideoPanel } from './components/VideoPanel'
 
 const catalogueRoute = getRouteApi('/')
 
@@ -33,6 +34,7 @@ export default function App() {
     navigate({ search: { ...search, ...change }, replace: true })
   const [cartError, setCartError] = useState<string | null>(null)
   const [busySku, setBusySku] = useState<string | null>(null)
+  const [open, setOpen] = useState<ProductSummary | null>(null)
 
   const token = useCartToken()
   const { query: cartQuery, add, update, remove } = useCart(token)
@@ -58,7 +60,15 @@ export default function App() {
     add.mutate(
       { sku, quantity: 1 },
       {
-        onError: handleFailure,
+        onError: (error) => {
+          // The server wants an age check first: open the dialog that offers it.
+          const product = products.data?.items.find((p) => p.sku === sku)
+          if (error instanceof StorefrontError && error.code === 'AGE_VERIFICATION_REQUIRED' && product) {
+            setOpen(product)
+          } else {
+            handleFailure(error)
+          }
+        },
         onSuccess: () => products.refetch(),
         onSettled: () => setBusySku(null),
       },
@@ -192,6 +202,7 @@ export default function App() {
                 key={product.sku}
                 product={product}
                 onAdd={onAdd}
+                onWatch={setOpen}
                 pending={busySku === product.sku}
               />
             ))}
@@ -227,6 +238,8 @@ export default function App() {
             </nav>
           )}
         </section>
+
+        {open && <VideoPanel key={open.sku} product={open} onClose={() => setOpen(null)} />}
 
         <CartPanel
           cart={cartQuery.data}

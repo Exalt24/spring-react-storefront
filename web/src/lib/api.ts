@@ -6,6 +6,9 @@ export type ProductSummary = {
   imageUrl: string | null
   inStock: boolean
   categorySlug: string
+  /** Null when anyone may buy it and watch its video. */
+  minAge: number | null
+  hasVideo: boolean
 }
 
 export type PageResponse<T> = {
@@ -71,6 +74,8 @@ const API_BASE = (import.meta.env.VITE_API_BASE ?? '').replace(/\/$/, '')
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
+    // The age session is a cookie, which a front end on its own origin has to opt in to sending.
+    credentials: 'include',
     headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
   })
 
@@ -89,6 +94,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new StorefrontError(payload)
   }
 
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
 
@@ -127,3 +133,15 @@ export const setQuantity = (token: string, sku: string, quantity: number) =>
 
 export const removeFromCart = (token: string, sku: string) =>
   request<CartView>(`/api/cart/${token}/items/${sku}`, { method: 'DELETE' })
+
+/** ageThreshold is 0 when this browser has not been verified. */
+export type AgeStatus = { available: boolean; ageThreshold: number; expiresAt: number | null }
+
+export const getAgeStatus = () => request<AgeStatus>('/api/age/status')
+
+export const endAgeSession = () => request<void>('/api/age/session', { method: 'DELETE' })
+
+/** Opened as a page, not fetched: it redirects the browser to AgeVerif. */
+export const AGE_START_URL = `${API_BASE}/api/age/start`
+
+export const videoUrl = (sku: string) => `${API_BASE}/api/media/${sku}/master.m3u8`

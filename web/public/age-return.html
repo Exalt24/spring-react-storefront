@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Age verification</title>
+  </head>
+  <body style="font-family: system-ui, sans-serif; padding: 2rem">
+    <p id="message">Finishing up.</p>
+    <p><a href="/">Back to the shop</a></p>
+    <script>
+      // Where the API sends the browser after AgeVerif. It tells the shop's tab and closes itself.
+      var messages = {
+        verified: 'You are verified. You can close this window.',
+        declined: 'You cancelled the age check.',
+        failed: 'The age check did not complete.',
+      }
+      var result = new URLSearchParams(location.search).get('age')
+      if (!Object.prototype.hasOwnProperty.call(messages, result)) result = 'failed'
+      document.getElementById('message').textContent = messages[result]
+      if ('BroadcastChannel' in window) {
+        var channel = new BroadcastChannel('age-verification')
+        channel.postMessage(result)
+        channel.close()
+      }
+      if (result === 'verified') {
+        window.close()
+        // Still here: the check ran in the shop's own tab, so go back to it.
+        setTimeout(function () {
+          location.replace('/')
+        }, 1500)
+      }
+    </script>
+  </body>
+</html>

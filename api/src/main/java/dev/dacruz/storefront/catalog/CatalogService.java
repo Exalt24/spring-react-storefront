@@ -47,7 +47,9 @@ public class CatalogService {
                 product.getCurrency(),
                 product.getImageUrl(),
                 product.getStockQty() > 0,
-                product.getCategory().getSlug());
+                product.getCategory().getSlug(),
+                product.getMinAge(),
+                product.getVideoKey() != null);
     }
 
     /**

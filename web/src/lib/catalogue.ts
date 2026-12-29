@@ -1,6 +1,7 @@
 export const CATEGORIES = [
   { slug: '', label: 'All' },
   { slug: 'audio', label: 'Audio' },
+  { slug: 'cellar', label: 'Cellar' },
   { slug: 'desk', label: 'Desk' },
   { slug: 'keyboards', label: 'Keyboards' },
 ]
